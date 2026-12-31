@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private personal profile and study preferences stored at users/{uid}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique Firebase Authentication UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Private email address associated with the account."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User display name shown inside the personal workspace."
+        },
+        "studyField": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional major, exam track, or learning focus."
+        },
+        "dailyGoalMinutes": {
+          "type": "number",
+          "description": "Daily focus goal in minutes (15 to 720)."
+        },
+        "focusDurationMinutes": {
+          "type": "number",
+          "description": "Default focus session duration in minutes (5 to 120)."
+        },
+        "shortBreakMinutes": {
+          "type": "number",
+          "description": "Default short break duration in minutes (1 to 30)."
+        },
+        "longBreakMinutes": {
+          "type": "number",
+          "description": "Default long break duration in minutes (5 to 60)."
+        },
+        "autoStartBreaks": {
+          "type": "boolean",
+          "description": "Whether breaks start automatically after focus finishes."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether subtle chime plays when a session completes."
+        },
+        "ambientStarsEnabled": {
+          "type": "boolean",
+          "description": "Whether subtle cosmic backdrop stars are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on profile or preference edits."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "studyField",
+        "dailyGoalMinutes",
+        "focusDurationMinutes",
+        "shortBreakMinutes",
+        "longBreakMinutes",
+        "autoStartBreaks",
+        "soundEnabled",
+        "ambientStarsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Personal study planner task stored under users/{uid}/tasks/{taskId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID matching parent users/{uid}."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Task title."
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Subject or course category."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Task priority level."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"],
+          "description": "Task completion status."
+        },
+        "estimatedMinutes": {
+          "type": "number",
+          "description": "Estimated study time in minutes (5 to 480)."
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Optional ISO date string (YYYY-MM-DD) or empty string."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Optional study notes."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when completed, or null while active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subject",
+        "priority",
+        "status",
+        "estimatedMinutes",
+        "dueDate",
+        "notes",
+        "completedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Completed focus or break session stored under users/{uid}/focusSessions/{sessionId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID matching parent users/{uid}."
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional linked task ID or empty string."
+        },
+        "taskTitle": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Snapshot title of linked task or empty string."
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Subject snapshot or empty string."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["focus", "short_break", "long_break"],
+          "description": "Timer session type."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Completed session length in minutes (1 to 180)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when session was recorded."
+        }
+      },
+      "required": [
+        "ownerId",
+        "taskId",
+        "taskTitle",
+        "subject",
+        "mode",
+        "durationMinutes",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and study preferences document keyed by Firebase Auth UID."
+    },
+    "/users/{uid}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "User-owned study planner tasks (both active and completed)."
+    },
+    "/users/{uid}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Immutable log of completed user focus and break sessions."
+    }
+  }
+}

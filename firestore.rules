@@ -1,0 +1,350 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    // --- Validation Blueprints (mirror firebase-blueprint.json verbatim) ---
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 3
+        && val.size() <= 254
+        && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'studyField',
+          'dailyGoalMinutes',
+          'focusDurationMinutes',
+          'shortBreakMinutes',
+          'longBreakMinutes',
+          'autoStartBreaks',
+          'soundEnabled',
+          'ambientStarsEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'studyField',
+          'dailyGoalMinutes',
+          'focusDurationMinutes',
+          'shortBreakMinutes',
+          'longBreakMinutes',
+          'autoStartBreaks',
+          'soundEnabled',
+          'ambientStarsEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == uid
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidEmail(data.email)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.studyField is string
+        && data.studyField.size() <= 80
+        && data.dailyGoalMinutes is number
+        && data.dailyGoalMinutes >= 15
+        && data.dailyGoalMinutes <= 720
+        && data.focusDurationMinutes is number
+        && data.focusDurationMinutes >= 5
+        && data.focusDurationMinutes <= 120
+        && data.shortBreakMinutes is number
+        && data.shortBreakMinutes >= 1
+        && data.shortBreakMinutes <= 30
+        && data.longBreakMinutes is number
+        && data.longBreakMinutes >= 5
+        && data.longBreakMinutes <= 60
+        && data.autoStartBreaks is bool
+        && data.soundEnabled is bool
+        && data.ambientStarsEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyTask(data, uid) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'subject',
+          'priority',
+          'status',
+          'estimatedMinutes',
+          'dueDate',
+          'notes',
+          'completedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'subject',
+          'priority',
+          'status',
+          'estimatedMinutes',
+          'dueDate',
+          'notes',
+          'completedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.subject is string
+        && data.subject.size() <= 60
+        && data.priority is string
+        && data.priority in ['low', 'medium', 'high']
+        && data.status is string
+        && data.status in ['active', 'completed']
+        && data.estimatedMinutes is number
+        && data.estimatedMinutes >= 5
+        && data.estimatedMinutes <= 480
+        && data.dueDate is string
+        && data.dueDate.size() <= 10
+        && data.dueDate.matches('^$|^\\d{4}-\\d{2}-\\d{2}$')
+        && data.notes is string
+        && data.notes.size() <= 600
+        && (
+          (data.status == 'active' && data.completedAt == null)
+          || (data.status == 'completed' && data.completedAt is timestamp)
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFocusSession(data, uid) {
+      return data.keys().hasAll([
+          'ownerId',
+          'taskId',
+          'taskTitle',
+          'subject',
+          'mode',
+          'durationMinutes',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'taskId',
+          'taskTitle',
+          'subject',
+          'mode',
+          'durationMinutes',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.taskId is string
+        && data.taskId.size() <= 128
+        && data.taskId.matches('^$|^[a-zA-Z0-9_\\-]+$')
+        && data.taskTitle is string
+        && data.taskTitle.size() <= 140
+        && data.subject is string
+        && data.subject.size() <= 60
+        && data.mode is string
+        && data.mode in ['focus', 'short_break', 'long_break']
+        && data.durationMinutes is number
+        && data.durationMinutes >= 1
+        && data.durationMinutes <= 180
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /users/{uid} (Private PII + Preferences) ---
+    match /users/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list: if false;
+
+      allow create: if isOwner(uid)
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update profile info
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'studyField',
+            'updatedAt'
+          ])
+          ||
+          // Action: Update study & timer preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'dailyGoalMinutes',
+            'focusDurationMinutes',
+            'shortBreakMinutes',
+            'longBreakMinutes',
+            'autoStartBreaks',
+            'soundEnabled',
+            'ambientStarsEnabled',
+            'updatedAt'
+          ])
+          ||
+          // Action: Update profile and preferences together
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'studyField',
+            'dailyGoalMinutes',
+            'focusDurationMinutes',
+            'shortBreakMinutes',
+            'longBreakMinutes',
+            'autoStartBreaks',
+            'soundEnabled',
+            'ambientStarsEnabled',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // --- Subcollection: /users/{uid}/tasks/{taskId} ---
+      match /tasks/{taskId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(taskId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow list: if isOwner(uid) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(taskId)
+          && isValidStudyTask(incoming(), uid)
+          && incoming().status == 'active'
+          && incoming().completedAt == null
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(uid);
+
+        allow update: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(taskId)
+          && isValidStudyTask(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(uid)
+          && (
+            // Action: Edit task details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'subject',
+              'priority',
+              'estimatedMinutes',
+              'dueDate',
+              'notes',
+              'updatedAt'
+            ])
+            ||
+            // Action: Complete active task
+            (
+              existing().status == 'active'
+              && incoming().status == 'completed'
+              && incoming().completedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'completedAt',
+                'updatedAt'
+              ])
+            )
+            ||
+            // Action: Reopen completed task
+            (
+              existing().status == 'completed'
+              && incoming().status == 'active'
+              && incoming().completedAt == null
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'completedAt',
+                'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isOwner(uid) && isValidId(uid) && isValidId(taskId)
+          && resource.data.ownerId == request.auth.uid;
+      }
+
+      // --- Subcollection: /users/{uid}/focusSessions/{sessionId} ---
+      match /focusSessions/{sessionId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(sessionId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow list: if isOwner(uid) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(sessionId)
+          && isValidFocusSession(incoming(), uid)
+          && incoming().createdAt == request.time
+          && parentUserExists(uid);
+
+        allow update: if false;
+
+        allow delete: if isOwner(uid) && isValidId(uid) && isValidId(sessionId)
+          && resource.data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

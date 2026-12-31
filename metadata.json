@@ -1,0 +1,6 @@
+{
+  "name": "STUDORA — استودورا",
+  "description": "فضای مطالعه، برنامه‌ریزی و تمرکز شخصی با طراحی مینیمال کیهانی و همگام‌سازی ابری مستقل برای هر حساب کاربری.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
